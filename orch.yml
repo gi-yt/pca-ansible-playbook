@@ -1,0 +1,101 @@
+service_type: host
+hostname: b1
+addr: 10.1.0.14
+labels:
+  - _admin
+---
+service_type: host
+hostname: b2
+addr: 10.1.0.15
+labels:
+  - _admin
+---
+service_type: host
+hostname: b3
+addr: 10.1.0.2
+---
+service_type: host
+hostname: vm1
+addr: 10.1.0.17
+labels:
+  - hyper
+---
+service_type: host
+hostname: vm2
+addr: 10.1.0.16
+labels:
+  - hyper
+---
+
+# -------------------------
+# MONS
+# -------------------------
+service_type: mon
+service_id: mon
+placement:
+  hosts:
+    - b1
+    - b2
+    - b3
+---
+# -------------------------
+# MGRS
+# -------------------------
+service_type: mgr
+service_id: mgr
+placement:
+  hosts:
+    - b1
+    - b2
+---
+# -------------------------
+# OSDs ON ALL NODES
+# -------------------------
+service_type: osd
+service_id: all-osds
+placement:
+  hosts:
+    - b1
+    - b2
+    - b3
+spec:
+  data_devices:
+    paths:
+      - /dev/nvme1n1
+  config:
+    osd_memory_target: 4294967296        # 4GB per OSD
+    osd_op_num_shards: 8
+    osd_op_num_threads_per_shard: 2
+    bluestore_cache_autotune: true
+    bluestore_min_alloc_size: 4096
+    osd_max_backfills: 4
+    osd_recovery_max_active: 4
+
+# -------------------------
+# HYPERCONVERGED THROTTLING
+# -------------------------
+service_type: osd
+service_id: hyperconverged-osds
+placement:
+  hosts:
+    - vm1
+    - vm2
+spec:
+  data_devices:
+    paths:
+      - /dev/nvme1n1
+  config:
+    osd_memory_target: 4294967296        # 4GB per OSD
+    osd_op_num_shards: 8
+    osd_op_num_threads_per_shard: 2
+    bluestore_cache_autotune: true
+    bluestore_min_alloc_size: 4096
+    # reduce the backfills so it doesnt affect VM perf much
+    osd_max_backfills: 1
+    osd_recovery_max_active: 1
+    osd_recovery_sleep: 0.1
+---
+service_type: grafana
+spec:
+  initial_admin_password: REDACTED
+  anonymous_access: False
